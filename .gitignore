@@ -1,0 +1,7 @@
+myvenv
+venv
+
+*.xlsx
+*.log
+manual_jobs.csv
+__pycache__/
