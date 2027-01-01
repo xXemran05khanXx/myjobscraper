@@ -9,6 +9,9 @@ class Job(models.Model):
     status = models.CharField(max_length=100)
     location = models.TextField(blank=True, default="")
     skills = models.TextField(blank=True, default="")
+    first_seen = models.DateField(null=True, blank=True)
+    notes = models.TextField(blank=True, default="")
+    data = models.JSONField(default=dict, blank=True)  # the full scraped row
 
     def __str__(self):
         return f"{self.title} - {self.company}"
