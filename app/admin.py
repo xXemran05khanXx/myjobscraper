@@ -10,7 +10,7 @@ from django.shortcuts import redirect
 from django.urls import path
 from django.utils import timezone
 
-from .models import FundingLead, Job, ScrapeRun
+from .models import FundingLead, Job, ScrapeRun, UserActivity
 
 admin.site.index_template = "admin/dashboard.html"
 admin.site.register(Job)
@@ -50,3 +50,17 @@ class ScrapeRunAdmin(admin.ModelAdmin):
             )
             messages.success(request, "Scrape started. Refresh this page to see its status.")
         return redirect("admin:app_scraperun_changelist")
+
+
+@admin.register(UserActivity)
+class UserActivityAdmin(admin.ModelAdmin):
+    list_display = ["created", "user", "action", "detail"]
+    list_filter = ["action", "user"]
+    search_fields = ["detail", "user__username"]
+
+    # a log nobody can write or edit by hand; deleting stays possible to clear old data
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False

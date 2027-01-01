@@ -1,7 +1,7 @@
 from django.shortcuts import render
 from django.http import HttpResponse
 from django.db.models import Q
-from app.models import Job
+from app.models import Job, UserActivity
 
 def home(request):
     q = request.GET.get("q", "").strip()
@@ -9,6 +9,8 @@ def home(request):
     mode = request.GET.get("mode", "")
     jobs = Job.objects.order_by("-first_seen", "company")   # newest first
     if q:
+        user = request.user if request.user.is_authenticated else None
+        UserActivity.objects.create(user=user, action="Search", detail=q[:200])
         jobs = jobs.filter(
             Q(title__icontains=q) | Q(company__icontains=q)
             | Q(location__icontains=q) | Q(skills__icontains=q)

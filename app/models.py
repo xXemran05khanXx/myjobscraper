@@ -1,4 +1,7 @@
+from django.conf import settings
+from django.contrib.auth.signals import user_logged_in
 from django.db import models
+from django.dispatch import receiver
 
 class Job(models.Model):
     key = models.CharField(max_length=500, unique=True)  # blocks duplicates
@@ -38,3 +41,22 @@ class ScrapeRun(models.Model):
 
     def __str__(self):
         return f"{self.started:%Y-%m-%d %H:%M} - {self.status}"
+
+
+class UserActivity(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.CASCADE)
+    action = models.CharField(max_length=20)  # Login, Search
+    detail = models.CharField(max_length=200, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created"]
+        verbose_name_plural = "user activity"
+
+    def __str__(self):
+        return f"{self.user or 'Visitor'} - {self.action}"
+
+
+@receiver(user_logged_in)
+def record_login(sender, request, user, **kwargs):
+    UserActivity.objects.create(user=user, action="Login")

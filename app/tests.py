@@ -5,7 +5,7 @@ from django.contrib.auth.models import User
 from django.core.management import CommandError, call_command
 from django.test import TestCase
 
-from app.models import Job, ScrapeRun
+from app.models import Job, ScrapeRun, UserActivity
 from job_scraper import COLUMNS
 
 
@@ -74,3 +74,14 @@ class DashboardTests(TestCase):
         page = self.client.get("/admin/")
         self.assertEqual(page.context["totals"], [("Open jobs", 2), ("New", 1), ("Closed", 1)])
         self.assertIn(("Skill", [("Python", 2), ("SQL", 2)]), page.context["tables"])
+
+
+class ActivityTests(TestCase):
+    def test_logins_and_searches_are_recorded(self):
+        self.client.get("/")  # no search, nothing to record
+        self.client.get("/", {"q": "x" * 500})
+        self.client.force_login(User.objects.create_superuser("boss"))
+        self.client.get("/", {"q": "python"})
+        rows = [(str(a.user), a.action, len(a.detail)) for a in UserActivity.objects.order_by("pk")]
+        self.assertEqual(rows, [("None", "Search", 200), ("boss", "Login", 0), ("boss", "Search", 6)])
+        self.assertContains(self.client.get("/admin/app/useractivity/"), "python")
