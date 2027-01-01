@@ -1,6 +1,7 @@
 import logging
 from unittest.mock import patch
 
+from django.contrib.auth.models import User
 from django.core.management import CommandError, call_command
 from django.test import TestCase
 
@@ -46,3 +47,18 @@ class ScrapeTests(TestCase):
         self.assertIn("boom app_key=***", run.log)
         self.assertNotIn("secret123", run.log)
         self.assertIsNotNone(run.finished)
+
+
+class RunButtonTests(TestCase):
+    url = "/admin/app/scraperun/run/"
+
+    @patch("app.admin.subprocess.Popen")
+    def test_only_a_permitted_post_starts_one_scrape(self, popen):
+        self.client.force_login(User.objects.create_user("staff", is_staff=True))
+        self.assertEqual(self.client.post(self.url).status_code, 403)
+        self.client.force_login(User.objects.create_superuser("boss"))
+        self.assertEqual(self.client.get(self.url).status_code, 405)
+        self.client.post(self.url)
+        self.client.post(self.url)  # second click while running
+        popen.assert_called_once()
+        self.assertContains(self.client.get("/admin/app/scraperun/"), "Run scraper")

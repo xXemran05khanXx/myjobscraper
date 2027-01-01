@@ -49,9 +49,13 @@ def save_jobs(found, complete):
 class Command(BaseCommand):
     help = "Fetch jobs from every source and save them to the database."
 
+    def add_arguments(self, parser):
+        parser.add_argument("--run-id", type=int, help="existing ScrapeRun to record into")
+
     def handle(self, *args, **options):
         logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-        run = ScrapeRun.objects.create()
+        run_id = options["run_id"]
+        run = ScrapeRun.objects.get(pk=run_id) if run_id else ScrapeRun.objects.create()
         buffer = io.StringIO()
         handler = logging.StreamHandler(buffer)
         handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
