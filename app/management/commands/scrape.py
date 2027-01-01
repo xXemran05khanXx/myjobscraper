@@ -1,11 +1,14 @@
+import io
 import logging
+import re
 from datetime import date
 
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
+from django.utils import timezone
 
 import job_scraper
-from app.models import FundingLead, Job
+from app.models import FundingLead, Job, ScrapeRun
 
 
 def job_fields(job):
@@ -48,6 +51,29 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+        run = ScrapeRun.objects.create()
+        buffer = io.StringIO()
+        handler = logging.StreamHandler(buffer)
+        handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+        logging.getLogger().addHandler(handler)
+        run.status = "Failed"
+        try:
+            failed = self.scrape(run)
+            if not failed:
+                run.status = "Success"
+        except Exception:
+            logging.exception("Scrape crashed")
+            raise
+        finally:
+            logging.getLogger().removeHandler(handler)
+            # request errors quote the URL, which can contain API keys
+            run.log = re.sub(r"(app_(?:id|key)=)[^&\s]+", r"\1***", buffer.getvalue())
+            run.finished = timezone.now()
+            run.save()
+        if failed:
+            raise CommandError(f"Failed sources: {', '.join(failed)}")
+
+    def scrape(self, run):
         found, complete, failed = job_scraper.collect()
         save_jobs(found, complete)
         try:
@@ -59,6 +85,6 @@ class Command(BaseCommand):
         except Exception as e:
             logging.error("Funding feed failed: %s", e)
             failed.append("funding")
-        self.stdout.write(f"Saved {len(found)} jobs")
-        if failed:
-            raise CommandError(f"Failed sources: {', '.join(failed)}")
+        run.jobs_found = len(found)
+        logging.info("Saved %d jobs. Failed sources: %s", len(found), ", ".join(failed) or "none")
+        return failed

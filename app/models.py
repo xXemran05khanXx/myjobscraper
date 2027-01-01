@@ -24,3 +24,17 @@ class FundingLead(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class ScrapeRun(models.Model):
+    started = models.DateTimeField(auto_now_add=True)
+    finished = models.DateTimeField(null=True, blank=True)
+    status = models.CharField(max_length=20, default="Running")  # Running, Success, Failed
+    jobs_found = models.PositiveIntegerField(default=0)
+    log = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["-started"]
+
+    def __str__(self):
+        return f"{self.started:%Y-%m-%d %H:%M} - {self.status}"
