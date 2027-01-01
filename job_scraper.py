@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""AI Engineering job tracker: public job APIs -> Excel."""
+"""AI Engineering job tracker: public job APIs. Run with: manage.py scrape"""
 
-import csv, html, json, logging, os, re, shutil, sys, time
-from collections import Counter
+import csv, html, json, logging, os, re, time
 from datetime import date, datetime, timezone
 from pathlib import Path
 from urllib import robotparser
@@ -11,15 +10,11 @@ from xml.etree import ElementTree as ET
 
 import requests
 from bs4 import BeautifulSoup
-from openpyxl import Workbook, load_workbook
-from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
-from openpyxl.styles import Alignment, Font
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 # ---------------- CONFIG ----------------
 BASE = Path(__file__).resolve().parent
-XLSX = BASE / "ai_jobs.xlsx"
 MANUAL_CSV = BASE / "manual_jobs.csv"
 BOARDS = [  # (system, token, organization)
     ("greenhouse", "anthropic", "Anthropic"),
@@ -470,7 +465,7 @@ def funding_leads():
     ]
 
 
-# ---------------- MERGE AND EXCEL ----------------
+# ---------------- MERGE ----------------
 def dedupe_key(j):
     return tuple(
         re.sub(r"\W+", " ", str(j.get(c) or "").lower()).strip()
@@ -490,71 +485,9 @@ def merge(a, b):
     )
 
 
-def load_old():
-    if not XLSX.exists():
-        return {}, []
-    wb = load_workbook(XLSX)
-    rows = wb["Jobs"].iter_rows(values_only=True)
-    head = next(rows)
-    jobs = [
-        {c: "" for c in COLUMNS} | {h: v or "" for h, v in zip(head, r)} for r in rows
-    ]
-    leads = []
-    if "Funding Leads" in wb.sheetnames:
-        leads = list(wb["Funding Leads"].iter_rows(min_row=2, values_only=True))
-    return {dedupe_key(j): j for j in jobs}, leads
-
-
-def add_sheet(wb, name, header, rows):
-    ws = wb.create_sheet(name)
-    ws.append(header)
-    for row in rows:
-        ws.append(
-            [
-                ILLEGAL_CHARACTERS_RE.sub("", v)[:32000] if isinstance(v, str) else v
-                for v in row
-            ]
-        )
-        for cell in ws[ws.max_row]:
-            if isinstance(cell.value, str):
-                cell.data_type = "s"  # never run scraped text as a formula
-            cell.alignment = Alignment(vertical="top")
-    for cell in ws[1]:
-        cell.font = Font(bold=True)
-        ws.column_dimensions[cell.column_letter].width = 24
-    ws.freeze_panes = "A2"
-    ws.auto_filter.ref = ws.dimensions
-
-
-def save(jobs, leads):
-    wb = Workbook()
-    wb.remove(wb.active)
-    add_sheet(wb, "Jobs", COLUMNS, [[j[c] for c in COLUMNS] for j in jobs])
-    live = [j for j in jobs if j["Status"] != "Closed"]
-    summary = []
-    for label, counts in [
-        ("City", Counter(j["City"] for j in live)),
-        ("Organization", Counter(j["Organization"] for j in live)),
-        (
-            "Skill",
-            Counter(s for j in live for s in j["Skills"].split(", ") if s and s != ND),
-        ),
-    ]:
-        summary += [(label, name, n) for name, n in counts.most_common()]
-    add_sheet(wb, "Summary", ["Category", "Value", "Open Jobs"], summary)
-    add_sheet(wb, "Funding Leads", ["Headline", "Link", "Published"], leads)
-    tmp = XLSX.with_suffix(".tmp.xlsx")
-    wb.save(tmp)
-    if XLSX.exists():
-        shutil.copy2(XLSX, XLSX.with_suffix(".backup.xlsx"))
-    os.replace(tmp, XLSX)  # fails if the file is open in Excel
-
-
-# ---------------- MAIN ----------------
-def main():
-    logging.basicConfig(
-        level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s"
-    )
+# ---------------- COLLECT ----------------
+def collect():
+    """Fetch every source. Returns ({dedupe_key: job}, complete_sources, failed_sources)."""
     tasks = [
         (
             f"{s}:{t}",
@@ -589,46 +522,4 @@ def main():
                 merge(found[k], job)
             else:
                 found[k] = job
-
-    old, leads = load_old()
-    today = date.today().isoformat()
-    for k, job in found.items():
-        prev = old.get(k)
-        job["Status"] = "Existing" if prev else "New"
-        job["First Seen"] = prev["First Seen"] if prev else today
-        if prev:
-            job["Notes"] = prev["Notes"]
-    for k, prev in old.items():
-        if k in found:
-            continue
-        keys = set(prev["Source Key"].split("; "))
-        stale = (
-            "adzuna" in keys
-            and (date.today() - date.fromisoformat(prev["Date Scraped"])).days > 30
-        )
-        if keys <= complete or stale:
-            prev["Status"] = "Closed"
-        elif prev["Status"] == "New":
-            prev["Status"] = "Existing"
-        found[k] = prev
-
-    try:
-        known = {row[1] for row in leads}
-        leads += [x for x in funding_leads() if x[1] not in known]
-    except Exception as e:
-        logging.error("Funding feed failed: %s", e)
-        failed.append("funding")
-
-    order = {"New": 0, "Existing": 1, "Closed": 2}
-    save(
-        sorted(
-            found.values(), key=lambda j: (order.get(j["Status"], 3), j["Organization"])
-        ),
-        leads,
-    )
-    logging.info("Saved %d rows. Failed sources: %s", len(found), failed or "none")
-    sys.exit(1 if failed else 0)
-
-
-if __name__ == "__main__":
-    main()
+    return found, complete, failed

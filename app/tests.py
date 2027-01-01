@@ -7,13 +7,26 @@ from app.models import Job
 from job_scraper import COLUMNS
 
 
-class ImportJobsTests(TestCase):
-    def test_rerun_keeps_one_job_and_admin_notes(self):
-        row = {c: "" for c in COLUMNS} | {"Job Title": "AI Engineer", "First Seen": "2026-12-28"}
-        saved = {("ai engineer", "acme", "pune"): row}
-        with patch("app.management.commands.import_jobs.load_old", return_value=(saved, [])):
-            call_command("import_jobs", verbosity=0)
-            Job.objects.update(notes="call back")
-            call_command("import_jobs", verbosity=0)
+def scraped(title, source):
+    row = {c: "" for c in COLUMNS} | {"Job Title": title, "Source Key": source}
+    return {(title.lower(), "acme", "pune"): row}
+
+
+class ScrapeTests(TestCase):
+    def run_scrape(self, found, complete):
+        with patch("job_scraper.collect", return_value=(found, complete, [])), \
+             patch("job_scraper.funding_leads", return_value=[]):
+            call_command("scrape", verbosity=0)
+
+    def test_status_follows_the_runs_and_notes_survive(self):
+        jobs = scraped("AI Engineer", "lever:acme")
+        self.run_scrape(jobs, {"lever:acme"})
+        self.assertEqual(Job.objects.get().status, "New")
+        Job.objects.update(notes="call back")
+        self.run_scrape(jobs, {"lever:acme"})
+        self.assertEqual(Job.objects.get().status, "Existing")
+        self.run_scrape({}, set())  # source failed: absence proves nothing
+        self.assertEqual(Job.objects.get().status, "Existing")
+        self.run_scrape({}, {"lever:acme"})
         job = Job.objects.get()
-        self.assertEqual((job.notes, str(job.first_seen)), ("call back", "2026-12-28"))
+        self.assertEqual((job.status, job.notes), ("Closed", "call back"))
