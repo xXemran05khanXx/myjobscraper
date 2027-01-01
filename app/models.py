@@ -1,3 +1,14 @@
 from django.db import models
 
-# Create your models here.
+class Job(models.Model):
+    key = models.CharField(max_length=500, unique=True)  # blocks duplicates
+    title = models.CharField(max_length=300)
+    url = models.URLField(max_length=500, blank=True)
+    company = models.CharField(max_length=500)
+    mode = models.CharField(max_length=100)
+    status = models.CharField(max_length=100)
+    location = models.TextField(blank=True, default="")
+    skills = models.TextField(blank=True, default="")
+
+    def __str__(self):
+        return f"{self.title} - {self.company}"
