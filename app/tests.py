@@ -69,7 +69,7 @@ class DashboardTests(TestCase):
         for key, status in [("a", "New"), ("b", "Existing"), ("c", "Closed")]:
             Job.objects.create(key=key, title=key, company="Acme", status=status, skills="Python, SQL")
         self.client.force_login(User.objects.create_user("staff", is_staff=True))
-        self.assertNotContains(self.client.get("/admin/"), "Job stats")
+        self.assertNotContains(self.client.get("/admin/"), "Open jobs")
         self.client.force_login(User.objects.create_superuser("boss"))
         page = self.client.get("/admin/")
         self.assertEqual(page.context["totals"], [("Open jobs", 2), ("New", 1), ("Closed", 1)])

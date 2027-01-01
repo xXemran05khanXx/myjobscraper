@@ -12,6 +12,9 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 
 from pathlib import Path
 
+from django.templatetags.static import static
+from django.urls import reverse_lazy
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -31,6 +34,7 @@ ALLOWED_HOSTS = []
 # Application definition
 
 INSTALLED_APPS = [
+    "unfold",  # admin theme; must come before django.contrib.admin
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -124,5 +128,57 @@ STATIC_URL = "static/"
 MAILERS = {
     "default": {
         "BACKEND": "django.core.mail.backends.console.EmailBackend",
+    },
+}
+
+def _link(title, icon, url_name, permission):
+    """One sidebar entry, shown only to users who may view that page."""
+    return {
+        "title": title,
+        "icon": icon,  # a Material Symbols name: https://fonts.google.com/icons
+        "link": reverse_lazy(url_name),
+        "permission": lambda request: request.user.has_perm(permission),
+    }
+
+
+_BLUE = {
+    "50": "97% .014 254.604", "100": "93.2% .032 255.585", "200": "88.2% .059 254.128",
+    "300": "80.9% .105 251.813", "400": "70.7% .165 254.624", "500": "62.3% .214 259.815",
+    "600": "54.6% .245 262.881", "700": "48.8% .243 264.376", "800": "42.4% .199 265.638",
+    "900": "37.9% .146 265.522", "950": "28.2% .091 267.935",
+}
+
+UNFOLD = {
+    "SITE_TITLE": "Job Tracker",
+    "SITE_HEADER": "Job Tracker",
+    "SITE_SYMBOL": "work",
+    "COLORS": {"primary": {shade: f"oklch({value})" for shade, value in _BLUE.items()}},
+    "STYLES": [lambda request: static("admin-theme.css")],
+    "SIDEBAR": {
+        "navigation": [
+            {
+                "items": [
+                    {"title": "Dashboard", "icon": "dashboard", "link": reverse_lazy("admin:index")},
+                ],
+            },
+            {
+                "title": "Jobs",
+                "separator": True,
+                "items": [
+                    _link("Jobs", "work", "admin:app_job_changelist", "app.view_job"),
+                    _link("Scrape runs", "sync", "admin:app_scraperun_changelist", "app.view_scraperun"),
+                    _link("Funding leads", "payments", "admin:app_fundinglead_changelist", "app.view_fundinglead"),
+                ],
+            },
+            {
+                "title": "People",
+                "separator": True,
+                "items": [
+                    _link("Users", "person", "admin:auth_user_changelist", "auth.view_user"),
+                    _link("Groups", "group", "admin:auth_group_changelist", "auth.view_group"),
+                    _link("User activity", "history", "admin:app_useractivity_changelist", "app.view_useractivity"),
+                ],
+            },
+        ],
     },
 }

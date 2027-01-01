@@ -1,22 +1,36 @@
 {% if totals %}
-  <div class="module">
-    <h2>Job stats</h2>
-    <p>
-      {% for label, n in totals %}<strong>{{ n }}</strong> {{ label }} &nbsp; {% endfor %}
-    </p>
-    <p>
-      <a href="{% url 'admin:app_scraperun_changelist' %}">Last scrape:
-        {% if last_run %}{{ last_run.status }}, {{ last_run.started|date:"d M Y H:i" }}{% else %}never{% endif %}</a>
-    </p>
+  <style>
+    .stats { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin-bottom: 16px; }
+    .stats > * { border: 1px solid rgba(128, 128, 128, .25); border-radius: 6px; padding: 16px; }
+    .stats strong { display: block; font-size: 2rem; }
+    .stats table { width: 100%; }
+    .stats caption, .stats th { text-align: left; }
+    .stats caption { font-weight: 600; margin-bottom: 8px; }
+    .stats th { font-weight: 400; }
+    .stats td { text-align: right; }
+  </style>
+  <div class="stats">
+    {% for label, n in totals %}<div>
+{{ label }}
+      <strong>{{ n }}</strong>
+    </div>{% endfor %}
+    <a href="{% url 'admin:app_scraperun_changelist' %}">
+      <strong>{% if last_run %}{{ last_run.status }}{% else %}Never{% endif %}</strong>
+      Last scrape{% if last_run %}, {{ last_run.started|date:"d M Y H:i" }}{% endif %}
+    </a>
+  </div>
+  <div class="stats">
     {% for name, rows in tables %}
-      <table style="width: 100%">
-        <caption>Open jobs by {{ name|lower }}</caption>
-        {% for value, n in rows %}
-          <tr><th scope="row">{{ value }}</th><td style="text-align: right">{{ n }}</td></tr>
-        {% empty %}
-          <tr><td>No data yet</td></tr>
-        {% endfor %}
-      </table>
+      <div>
+        <table>
+          <caption>Open jobs by {{ name|lower }}</caption>
+          {% for value, n in rows %}
+            <tr><th scope="row">{{ value }}</th><td>{{ n }}</td></tr>
+          {% empty %}
+            <tr><td>No data yet</td></tr>
+          {% endfor %}
+        </table>
+      </div>
     {% endfor %}
   </div>
 {% endif %}
