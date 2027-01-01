@@ -1,6 +1,6 @@
 myvenv
 venv
-
+db.sqlite3
 *.xlsx
 *.log
 manual_jobs.csv
