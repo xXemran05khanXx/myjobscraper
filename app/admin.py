@@ -12,6 +12,7 @@ from django.utils import timezone
 
 from .models import FundingLead, Job, ScrapeRun
 
+admin.site.index_template = "admin/dashboard.html"
 admin.site.register(Job)
 admin.site.register(FundingLead)
 

@@ -1,0 +1,22 @@
+{% if totals %}
+  <div class="module">
+    <h2>Job stats</h2>
+    <p>
+      {% for label, n in totals %}<strong>{{ n }}</strong> {{ label }} &nbsp; {% endfor %}
+    </p>
+    <p>
+      <a href="{% url 'admin:app_scraperun_changelist' %}">Last scrape:
+        {% if last_run %}{{ last_run.status }}, {{ last_run.started|date:"d M Y H:i" }}{% else %}never{% endif %}</a>
+    </p>
+    {% for name, rows in tables %}
+      <table style="width: 100%">
+        <caption>Open jobs by {{ name|lower }}</caption>
+        {% for value, n in rows %}
+          <tr><th scope="row">{{ value }}</th><td style="text-align: right">{{ n }}</td></tr>
+        {% empty %}
+          <tr><td>No data yet</td></tr>
+        {% endfor %}
+      </table>
+    {% endfor %}
+  </div>
+{% endif %}

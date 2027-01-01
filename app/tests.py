@@ -62,3 +62,15 @@ class RunButtonTests(TestCase):
         self.client.post(self.url)  # second click while running
         popen.assert_called_once()
         self.assertContains(self.client.get("/admin/app/scraperun/"), "Run scraper")
+
+
+class DashboardTests(TestCase):
+    def test_stats_count_open_jobs_and_need_permission(self):
+        for key, status in [("a", "New"), ("b", "Existing"), ("c", "Closed")]:
+            Job.objects.create(key=key, title=key, company="Acme", status=status, skills="Python, SQL")
+        self.client.force_login(User.objects.create_user("staff", is_staff=True))
+        self.assertNotContains(self.client.get("/admin/"), "Job stats")
+        self.client.force_login(User.objects.create_superuser("boss"))
+        page = self.client.get("/admin/")
+        self.assertEqual(page.context["totals"], [("Open jobs", 2), ("New", 1), ("Closed", 1)])
+        self.assertIn(("Skill", [("Python", 2), ("SQL", 2)]), page.context["tables"])
