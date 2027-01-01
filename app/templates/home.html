@@ -39,6 +39,7 @@
   </select>
   <button type="submit">Search</button>
 </form>
+  <p>{{ jobs|length }} jobs</p>
   <div class="grid">
   {% for job in jobs %}
     <article class="card">
