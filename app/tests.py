@@ -96,6 +96,7 @@ class LoginTests(TestCase):
         self.assertRedirects(r, "/")
         page = self.client.get("/")
         self.assertContains(page, "Log out")
+        self.assertContains(page, 'href="/profile/"')
         self.assertContains(page, "0 jobs")
         self.assertRedirects(self.client.post("/logout/"), "/")
         self.assertContains(self.client.get("/"), "Log in")

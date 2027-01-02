@@ -36,6 +36,7 @@
     {% if user.is_authenticated %}
       <form method="post" action="/logout/">
         {% csrf_token %}
+        <a href="/profile/">Profile</a>
         <span>{{ user.username }}</span>
         <button type="submit">Log out</button>
       </form>
