@@ -151,3 +151,27 @@ class ProfilePageTests(TestCase):
         self.client.post("/profile/", {"skills": ["Cooking"]})  # not on the list
         self.assertEqual(Profile.objects.get(user=me).skills, ["Python", "AWS"])
         self.assertEqual(Profile.objects.get(user=other).locations, "Tokyo")
+
+
+class ForYouTests(TestCase):
+    def test_matches_follow_the_profile(self):
+        def job(title, mode="Remote", location="Pune, India", skills="", status="Existing"):
+            Job.objects.create(key=title, title=title, company="Acme", mode=mode,
+                               location=location, skills=skills, status=status)
+
+        job("one-skill", skills="Python")
+        job("two-skills", skills="Python, AWS")
+        job("unstated-mode", mode="Not Disclosed")
+        job("wrong-mode", mode="Onsite")
+        job("wrong-place", location="Tokyo, Japan")
+        job("closed", status="Closed")
+        user = User.objects.create_user("me@x.com")
+        self.client.force_login(user)
+        self.assertContains(self.client.get("/for-you/"), "Fill in your profile")
+
+        Profile.objects.create(user=user, mode="Remote", locations="pune, London", skills=["Python", "AWS"])
+        page = self.client.get("/for-you/")
+        self.assertEqual([j.title for j in page.context["jobs"]], ["two-skills", "one-skill", "unstated-mode"])
+        self.assertContains(page, "Matches: Python, AWS")
+        self.client.logout()
+        self.assertRedirects(self.client.get("/for-you/"), "/login/?next=/for-you/")

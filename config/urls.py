@@ -17,7 +17,7 @@ Including another URLconf
 
 from django.contrib import admin
 from django.urls import path
-from app.views import home, about, signup_view, profile_view
+from app.views import home, about, signup_view, profile_view, for_you
 from app.forms import LoginForm
 from django.contrib.auth.views import LoginView, LogoutView
 
@@ -29,5 +29,6 @@ urlpatterns = [
     path("login/", LoginView.as_view(template_name="login.html", authentication_form=LoginForm)),
     path("signup/", signup_view),
     path("profile/", profile_view),
+    path("for-you/", for_you),
     path("logout/", LogoutView.as_view()),
 ]
