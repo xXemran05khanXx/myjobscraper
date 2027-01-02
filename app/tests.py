@@ -130,3 +130,23 @@ class ProfileTests(TestCase):
         with self.assertRaises(IntegrityError):
             Profile.objects.create(user=boss)
 
+
+class ProfilePageTests(TestCase):
+    def test_users_save_and_see_only_their_own_profile(self):
+        self.assertRedirects(self.client.get("/profile/"), "/login/?next=/profile/")
+        other = User.objects.create_user("other@x.com")
+        Profile.objects.create(user=other, locations="Tokyo")
+        me = User.objects.create_user("me@x.com")
+        self.client.force_login(me)
+        self.assertNotContains(self.client.get("/profile/"), "Tokyo")
+        self.assertFalse(Profile.objects.filter(user=me).exists())  # viewing creates nothing
+
+        data = {"skills": ["Python", "AWS"], "locations": "Pune", "mode": "Remote", "years": 2}
+        self.assertRedirects(self.client.post("/profile/", data), "/profile/")
+        saved = Profile.objects.get(user=me)
+        self.assertEqual((saved.skills, saved.mode, saved.years), (["Python", "AWS"], "Remote", 2))
+        self.assertContains(self.client.get("/profile/"), 'value="Pune"')
+        self.assertContains(self.client.get("/profile/"), "checked", count=2)
+        self.client.post("/profile/", {"skills": ["Cooking"]})  # not on the list
+        self.assertEqual(Profile.objects.get(user=me).skills, ["Python", "AWS"])
+        self.assertEqual(Profile.objects.get(user=other).locations, "Tokyo")

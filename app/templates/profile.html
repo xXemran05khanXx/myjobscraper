@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Your profile - AI Jobs</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body { font-family: system-ui, sans-serif; color: #1a1a1a; background: #fafaf8;
+           max-width: 560px; margin: 0 auto; padding: 40px 24px; line-height: 1.5; }
+    input, select, button { font: inherit; padding: 8px 12px; border: 1px solid #e3e3e0; border-radius: 6px; }
+    input[type=text] { box-sizing: border-box; width: 100%; }
+    fieldset { border: 0; padding: 0; margin: 0; }
+    fieldset > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px; }
+    button { background: #1a1a1a; color: white; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <p><a href="/">Back to jobs</a></p>
+  <h1>Your profile</h1>
+  {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Save</button>
+  </form>
+</body>
+</html>

@@ -1,9 +1,11 @@
 from django.shortcuts import render, redirect
+from django.contrib import messages
 from django.contrib.auth import login
-from .forms import SignUpForm
+from django.contrib.auth.decorators import login_required
+from .forms import ProfileForm, SignUpForm
 from django.http import HttpResponse
 from django.db.models import Q
-from app.models import Job, UserActivity
+from app.models import Job, Profile, UserActivity
 
 def home(request):
     q = request.GET.get("q", "").strip()
@@ -38,6 +40,17 @@ def signup_view(request):
         login(request, form.save())
         return redirect("/")
     return render(request, "signup.html", {"form": form})
+
+@login_required
+def profile_view(request):
+    # always the logged-in user's own profile; it is only stored once they save
+    profile = Profile.objects.filter(user=request.user).first() or Profile(user=request.user)
+    form = ProfileForm(request.POST or None, instance=profile)
+    if form.is_valid():
+        form.save()
+        messages.success(request, "Profile saved.")
+        return redirect("/profile/")
+    return render(request, "profile.html", {"form": form})
 
 def about(request):
     return HttpResponse("About")

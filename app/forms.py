@@ -1,6 +1,9 @@
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 
+from app.models import Profile
+from job_scraper import SKILLS
+
 
 class SignUpForm(UserCreationForm):
     # the email is the username, so no separate field or custom user model
@@ -20,3 +23,15 @@ class LoginForm(AuthenticationForm):
         name = self.cleaned_data["username"]
         # emails are stored in lower case; admin usernames are left as typed
         return name.lower() if "@" in name else name
+
+
+class ProfileForm(forms.ModelForm):
+    # the scraper's skill names, so profiles and jobs can be matched
+    skills = forms.MultipleChoiceField(
+        choices=[(s, s) for s in SKILLS], widget=forms.CheckboxSelectMultiple, required=False
+    )
+
+    class Meta:
+        model = Profile
+        fields = ["skills", "locations", "mode", "years"]
+        labels = {"locations": "Preferred locations (comma separated)", "mode": "Work mode"}
