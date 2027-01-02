@@ -98,3 +98,23 @@ class LoginTests(TestCase):
         self.assertContains(page, "0 jobs")
         self.assertRedirects(self.client.post("/logout/"), "/")
         self.assertContains(self.client.get("/"), "Log in")
+
+
+class SignUpTests(TestCase):
+    def signup(self, email):
+        password = "Pw!12345xyz"
+        return self.client.post("/signup/", {"username": email, "password1": password, "password2": password})
+
+    def test_email_is_one_account_whatever_the_case(self):
+        self.assertNotContains(self.client.get("/signup/"), "This field is required")
+        self.assertRedirects(self.signup("New@Example.com"), "/")
+        user = User.objects.get()
+        self.assertEqual((user.username, user.is_staff), ("new@example.com", False))
+        self.assertEqual(user.email, "new@example.com")
+        self.assertContains(self.client.get("/"), "Log out")
+        self.client.logout()
+        self.assertContains(self.signup("NEW@example.com"), "already exists")
+        self.assertEqual(User.objects.count(), 1)
+        r = self.client.post("/login/", {"username": "NEW@EXAMPLE.COM", "password": "Pw!12345xyz"})
+        self.assertRedirects(r, "/")
+

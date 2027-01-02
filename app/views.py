@@ -1,4 +1,6 @@
-from django.shortcuts import render
+from django.shortcuts import render, redirect
+from django.contrib.auth import login
+from .forms import SignUpForm
 from django.http import HttpResponse
 from django.db.models import Q
 from app.models import Job, UserActivity
@@ -29,6 +31,13 @@ def home(request):
         "modes": ["Remote", "Hybrid", "Onsite"],
     }
     return render(request, "home.html", context)
+
+def signup_view(request):
+    form = SignUpForm(request.POST or None)
+    if form.is_valid():
+        login(request, form.save())
+        return redirect("/")
+    return render(request, "signup.html", {"form": form})
 
 def about(request):
     return HttpResponse("About")
