@@ -16,6 +16,8 @@
   button { background: var(--ink); border-color: var(--ink); color: white; cursor: pointer; }
   .count, .company, .meta, footer { color: var(--muted); font-size: 0.875rem; }
   .count { margin: 24px 0 12px; }
+  nav { margin-bottom: 16px; }
+  nav form { align-items: center; justify-content: flex-end; }
   .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
   .card { display: flex; flex-direction: column; background: white; padding: 20px;
           border: 1px solid var(--line); border-radius: 6px; }
@@ -30,6 +32,17 @@
 </head>
 <body>
   <h1>AI Jobs</h1>
+  <nav aria-label="Account">
+    {% if user.is_authenticated %}
+      <form method="post" action="/logout/">
+        {% csrf_token %}
+        <span>{{ user.username }}</span>
+        <button type="submit">Log out</button>
+      </form>
+    {% else %}
+      <a href="/login/">Log in</a>
+    {% endif %}
+  </nav>
   <form method="get">
   <input type="search" name="q" value="{{ q }}" aria-label="Search jobs">
   <select name="status" aria-label="Status">
@@ -45,7 +58,7 @@
     {% endfor %}
   </select>
   <button type="submit">Search</button>
-</form>
+  </form>
   <p class="count">{{ jobs|length }} jobs</p>
   <div class="grid">
   {% for job in jobs %}

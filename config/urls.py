@@ -18,9 +18,13 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path
 from app.views import home, about
+from django.contrib.auth.views import LoginView, LogoutView
+
 
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("", home),
-    path("about/", about)
+    path("about/", about),
+    path("login/", LoginView.as_view(template_name="login.html")),
+    path("logout/", LogoutView.as_view()),
 ]

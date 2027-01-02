@@ -85,3 +85,16 @@ class ActivityTests(TestCase):
         rows = [(str(a.user), a.action, len(a.detail)) for a in UserActivity.objects.order_by("pk")]
         self.assertEqual(rows, [("None", "Search", 200), ("boss", "Login", 0), ("boss", "Search", 6)])
         self.assertContains(self.client.get("/admin/app/useractivity/"), "python")
+
+
+class LoginTests(TestCase):
+    def test_everyone_sees_jobs_and_login_logout_return_home(self):
+        User.objects.create_user("a@b.com", password="Pw!12345xyz")
+        self.assertContains(self.client.get("/"), "0 jobs")
+        r = self.client.post("/login/", {"username": "a@b.com", "password": "Pw!12345xyz"})
+        self.assertRedirects(r, "/")
+        page = self.client.get("/")
+        self.assertContains(page, "Log out")
+        self.assertContains(page, "0 jobs")
+        self.assertRedirects(self.client.post("/logout/"), "/")
+        self.assertContains(self.client.get("/"), "Log in")
