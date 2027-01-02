@@ -176,6 +176,7 @@ UNFOLD = {
                 "items": [
                     _link("Users", "person", "admin:auth_user_changelist", "auth.view_user"),
                     _link("Groups", "group", "admin:auth_group_changelist", "auth.view_group"),
+                    _link("Profiles", "badge", "admin:app_profile_changelist", "app.view_profile"),
                     _link("User activity", "history", "admin:app_useractivity_changelist", "app.view_useractivity"),
                 ],
             },

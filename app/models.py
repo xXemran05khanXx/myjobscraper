@@ -60,3 +60,16 @@ class UserActivity(models.Model):
 @receiver(user_logged_in)
 def record_login(sender, request, user, **kwargs):
     UserActivity.objects.create(user=user, action="Login")
+
+
+class Profile(models.Model):
+    MODES = [("Remote", "Remote"), ("Hybrid", "Hybrid"), ("Onsite", "Onsite")]
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    skills = models.JSONField(default=list, blank=True)  # e.g. ["Python", "AWS"]
+    locations = models.CharField(max_length=300, blank=True)  # e.g. "Pune, Bangalore"
+    mode = models.CharField(max_length=20, blank=True, choices=MODES)  # empty means any
+    years = models.PositiveSmallIntegerField("years of experience", null=True, blank=True)
+
+    def __str__(self):
+        return f"Profile of {self.user}"

@@ -3,9 +3,10 @@ from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from django.core.management import CommandError, call_command
+from django.db import IntegrityError
 from django.test import TestCase
 
-from app.models import Job, ScrapeRun, UserActivity
+from app.models import Job, Profile, ScrapeRun, UserActivity
 from job_scraper import COLUMNS
 
 
@@ -117,4 +118,15 @@ class SignUpTests(TestCase):
         self.assertEqual(User.objects.count(), 1)
         r = self.client.post("/login/", {"username": "NEW@EXAMPLE.COM", "password": "Pw!12345xyz"})
         self.assertRedirects(r, "/")
+
+
+class ProfileTests(TestCase):
+    def test_one_profile_per_user_and_admin_pages_load(self):
+        boss = User.objects.create_superuser("boss")
+        Profile.objects.create(user=boss, skills=["Python"])
+        self.client.force_login(boss)
+        self.assertContains(self.client.get("/admin/app/profile/"), "boss")
+        self.assertContains(self.client.get("/admin/app/profile/add/"), "Years of experience")
+        with self.assertRaises(IntegrityError):
+            Profile.objects.create(user=boss)
 

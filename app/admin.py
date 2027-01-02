@@ -15,7 +15,7 @@ from unfold.admin import ModelAdmin
 from unfold.decorators import display
 from unfold.forms import AdminPasswordChangeForm, UserChangeForm, UserCreationForm
 
-from .models import FundingLead, Job, ScrapeRun, UserActivity
+from .models import FundingLead, Job, Profile, ScrapeRun, UserActivity
 
 admin.site.index_template = "admin/dashboard.html"
 
@@ -107,3 +107,9 @@ class UserActivityAdmin(ModelAdmin):
 
     def has_change_permission(self, request, obj=None):
         return False
+
+
+@admin.register(Profile)
+class ProfileAdmin(ModelAdmin):
+    list_display = ["user", "mode", "years"]
+    search_fields = ["user__username", "locations"]
